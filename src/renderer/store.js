@@ -1696,15 +1696,20 @@ export const store = new Vuex.Store({
               pvline.wdlDraw = typeof payload.wdlDraw === 'number' ? payload.wdlDraw : parseFloat(payload.wdlDraw)
               pvline.wdlLoss = typeof payload.wdlLoss === 'number' ? payload.wdlLoss : parseFloat(payload.wdlLoss)
             }
+            let pvSan = null
             try {
-              pvline.pv = board.variationSan(payload.pv)
+              pvSan = board.variationSan(payload.pv)
             } catch (err) {
               // currently invalid moves cause ffish to error mid calculation and fail to reset the fen
               // so to avoid getting stuck with a future fen, we reset the board fen on error
               board.setFen(context.state.fen)
               console.warn('Invalid engine pv move.\nFEN:', board.fen(), '\nPV:', payload.pv)
             }
-            multipv[payload.multipv - 1] = pvline
+            // a line without its SAN is not displayable (PVLines splits pv); keep the previous entry instead
+            if (pvSan !== null) {
+              pvline.pv = pvSan
+              multipv[payload.multipv - 1] = pvline
+            }
           }
         }
         context.commit('multipv', multipv)
