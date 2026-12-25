@@ -112,7 +112,7 @@ export default {
     }
   },
   computed: {
-    ...mapGetters(['fen', 'moves', 'startFen', 'variant', 'gameInfo']),
+    ...mapGetters(['fen', 'mainFirstMove', 'startFen', 'variant', 'gameInfo']),
     currentFen () {
       return this.fen
     }
@@ -216,13 +216,18 @@ export default {
       return pgn
     },
     generateMovesSAN () {
-      if (!this.moves || this.moves.length === 0) {
+      // the store's `moves` list holds every move played, variations included, so follow the main line
+      const mainLine = []
+      for (let move = this.mainFirstMove; move; move = move.main) {
+        mainLine.push(move)
+      }
+      if (mainLine.length === 0) {
         return '*'
       }
       let san = ''
       let moveNumber = 1
-      for (let i = 0; i < this.moves.length; i++) {
-        const move = this.moves[i]
+      for (let i = 0; i < mainLine.length; i++) {
+        const move = mainLine[i]
         if (i % 2 === 0) {
           san += moveNumber + '. '
         }
