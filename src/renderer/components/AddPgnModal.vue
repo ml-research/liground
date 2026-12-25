@@ -148,7 +148,8 @@ export default {
       }
     },
     convertAndStorePgn (data) {
-      const regex = /((?:\[[^\]]+\][\r\n]+)+[\r\n]+(?:[^[][\s\S]*)?(?=(?:\[[^\]]+\][\r\n]+)|$))/g
+      // a game ends where the next header line starts, or at the end of the text
+      const regex = /((?:\[[^\]]+\][\r\n]+)+[\r\n]+(?:[^[][\s\S]*?)?(?=\n\[[^\]]+\][\r\n]|$))/g
       let games = []
       if (this.$store.getters.loadedGames) { // keep already loaded pgns
         games = this.$store.getters.loadedGames
