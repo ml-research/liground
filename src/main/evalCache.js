@@ -14,6 +14,7 @@ export function createSchema () {
     multipv INTEGER NOT NULL,
     depth INTEGER NOT NULL,
     cp_eval REAL, 
+    mate INTEGER,
     wdl_eval TEXT,
     pv_line TEXT,
     updated_at INTEGER NOT NULL,
@@ -23,6 +24,14 @@ export function createSchema () {
   const ddl = db.prepare(CREATE_EVAL_CACHE_TABLE)
   const ddlInfo = ddl.run()
   console.log(ddlInfo)
+
+  // cache files from older versions have no mate column; their mate rows were stored
+  // without any score, so drop them while adding the column
+  const columns = db.prepare('PRAGMA table_info(eval_cache)').all()
+  if (!columns.some(column => column.name === 'mate')) {
+    db.prepare('ALTER TABLE eval_cache ADD COLUMN mate INTEGER').run()
+    db.prepare('DELETE FROM eval_cache WHERE cp_eval IS NULL').run()
+  }
 }
 
 export function insertEval (evaluation) {
@@ -31,13 +40,15 @@ export function insertEval (evaluation) {
   const wdlValue = Array.isArray(evaluation.wdl)
     ? JSON.stringify(evaluation.wdl)
     : null
+  const mate = typeof evaluation.mate === 'number' ? evaluation.mate : null
   const insert = db.prepare(`
     INSERT INTO eval_cache (
-    position_key, engine_name, engine_version, multipv, depth, cp_eval, wdl_eval, pv_line, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    position_key, engine_name, engine_version, multipv, depth, cp_eval, mate, wdl_eval, pv_line, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(position_key, engine_name, engine_version, multipv) DO UPDATE SET
     depth      = excluded.depth,
     cp_eval    = excluded.cp_eval,
+    mate       = excluded.mate,
     wdl_eval   = excluded.wdl_eval,
     pv_line    = excluded.pv_line,
     updated_at = excluded.updated_at
@@ -50,6 +61,7 @@ export function insertEval (evaluation) {
     evaluation.multipv,
     evaluation.depth,
     evaluation.cp,
+    mate,
     wdlValue,
     evaluation.pv,
     evaluation.updatedAt
